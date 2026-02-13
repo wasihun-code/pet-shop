@@ -29,15 +29,19 @@ App = {
 
       try {
         await window.ethereum.enable();
+        console.log("ethereum connected");
       } catch (error) {
         console.error("User denied account access");
       }
     } else if (window.web3) {
       App.web3Provider = window.web3.currentProvider;
+      console.log("Legacy connected");
     } else {
-      App.web3.providers.HttpProvider("http://localhost:8545");
+      App.web3Provider = new Web3.providers.HttpProvider(
+        "http://localhost:8545",
+      );
     }
-
+    App.web3Provider = new Web3.providers.HttpProvider("http://localhost:8545");
     web3 = new Web3(App.web3Provider);
 
     return App.initContract();
@@ -90,9 +94,27 @@ App = {
 
     var petId = parseInt($(event.target).data("id"));
 
-    /*
-     * Replace me...
-     */
+    var adoptionInstance;
+
+    web3.eth.getAccounts(function (error, accounts) {
+      if (error) console.log(error);
+
+      var account = accounts[0];
+
+      App.contracts.Adoption.deployed()
+        .then(function (instance) {
+          adoptionInstance = instance;
+
+          // execute adoption as a transaction
+          return adoptionInstance.adopt(petId, { from: account });
+        })
+        .then(function (result) {
+          return App.markAdopted();
+        })
+        .catch(function (err) {
+          console.log(err.message);
+        });
+    });
   },
 };
 
